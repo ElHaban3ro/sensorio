@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:www.orangepi.org)",
+      "WebFetch(domain:www.learningtopi.com)",
+      "WebFetch(domain:docs.cirkitdesigner.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:einhugur.com)",
+      "WebFetch(domain:forum.armbian.com)",
+      "WebFetch(domain:manuals.plus)",
+      "WebFetch(domain:www.accio.com)",
+      "WebFetch(domain:raw.githubusercontent.com)"
+    ]
+  }
+}
