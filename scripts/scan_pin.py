@@ -18,7 +18,7 @@ Ejecutar desde la raíz del proyecto con:
     sudo .venv/bin/python3 scripts/scan_pin.py
 """
 
-# Bootstrap: no necesita sensorlib en realidad (este script no asume
+# Bootstrap: no necesita sensorio en realidad (este script no asume
 # mapeo previo), pero lo dejamos por consistencia con los demás.
 import _bootstrap  # noqa: F401
 

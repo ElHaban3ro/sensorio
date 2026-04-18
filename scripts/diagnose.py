@@ -19,7 +19,7 @@ Ejecutar desde la raíz del proyecto con:
 """
 
 # _bootstrap añade la raíz del proyecto a sys.path para poder importar
-# 'sensorlib' aunque se ejecute el script desde cualquier directorio.
+# 'sensorio' aunque se ejecute el script desde cualquier directorio.
 import _bootstrap  # noqa: F401 (import con efecto lateral)
 
 import time
@@ -28,7 +28,7 @@ import gpiod
 from gpiod.line import Direction, Value
 
 # Reusamos el mapeo oficial de pines físicos de la librería.
-from sensorlib.pinout import resolve_pin
+from sensorio.pinout import resolve_pin
 
 
 # --- Configuración del diagnóstico ---

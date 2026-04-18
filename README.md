@@ -1,4 +1,4 @@
-# sensorlib — Librería de sensores para Orange Pi 5 Plus
+# SensorIO — Librería de sensores para Orange Pi 5 Plus
 
 Librería Python ligera para leer sensores conectados al header de 40
 pines de la **Orange Pi 5 Plus** (y adaptable a otras SBC con GPIO
@@ -12,10 +12,10 @@ fricción.
   son números físicos del header (los mismos que cuentas en la placa),
   no números de línea del kernel.
 - **Pinout oficial incluido**: el mapeo pin físico → `(gpiochip, línea)`
-  vive en `sensorlib/pinout.py` y está verificado contra el código
+  vive en `sensorio/pinout.py` y está verificado contra el código
   oficial de wiringOP de Orange Pi.
 - **Extensible**: añadir un sensor nuevo es crear un módulo en
-  `sensorlib/sensors/`, heredar de `Sensor` e implementar `read()`.
+  `sensorio/sensors/`, heredar de `Sensor` e implementar `read()`.
 - **Testing incluido**: hay scripts en `scripts/` para diagnosticar,
   escanear pines y validar mapeos empíricamente.
 
@@ -24,7 +24,7 @@ fricción.
 ```
 sensortest/
 ├── main.py                    Ejemplo de uso (lectura en bucle).
-├── sensorlib/                 La librería propiamente dicha.
+├── sensorio/                 La librería propiamente dicha.
 │   ├── __init__.py            API pública (HCSR04, Sensor, ...).
 │   ├── pinout.py              Mapeo pin físico -> (chip, línea).
 │   └── sensors/
@@ -32,7 +32,7 @@ sensortest/
 │       ├── base.py            Clase abstracta `Sensor`.
 │       └── ultrasonic.py      Implementación del HC-SR04.
 ├── scripts/                   Herramientas de diagnóstico y test.
-│   ├── _bootstrap.py          Hace importable 'sensorlib' desde aquí.
+│   ├── _bootstrap.py          Hace importable 'sensorio' desde aquí.
 │   ├── diagnose.py            Diagnóstico detallado del HC-SR04.
 │   ├── scan_pin.py            Descubre qué línea es un pin físico.
 │   └── test_mapping.py        Verifica mapeo de dos pines.
@@ -58,7 +58,7 @@ pip install -r requirements.txt
 ## Uso básico
 
 ```python
-from sensorlib import HCSR04
+from sensorio import HCSR04
 
 # Pines físicos del header de 40 pines
 with HCSR04(trig_pin=7, echo_pin=11) as sensor:
@@ -134,11 +134,11 @@ sudo .venv/bin/python3 scripts/test_mapping.py
 
 ## Añadir un sensor nuevo
 
-1. Crea `sensorlib/sensors/mi_sensor.py`:
+1. Crea `sensorio/sensors/mi_sensor.py`:
 
    ```python
-   from sensorlib.sensors.base import Sensor
-   from sensorlib.pinout import resolve_pin
+   from sensorio.sensors.base import Sensor
+   from sensorio.pinout import resolve_pin
 
    class MiSensor(Sensor):
        name = "Mi sensor"
@@ -156,15 +156,15 @@ sudo .venv/bin/python3 scripts/test_mapping.py
            pass
    ```
 
-2. Expórtalo en `sensorlib/sensors/__init__.py`:
+2. Expórtalo en `sensorio/sensors/__init__.py`:
 
    ```python
-   from sensorlib.sensors.mi_sensor import MiSensor
+   from sensorio.sensors.mi_sensor import MiSensor
    __all__ = [..., "MiSensor"]
    ```
 
-3. (Opcional) Reexpórtalo en `sensorlib/__init__.py` para que esté
-   disponible como `from sensorlib import MiSensor`.
+3. (Opcional) Reexpórtalo en `sensorio/__init__.py` para que esté
+   disponible como `from sensorio import MiSensor`.
 
 ## Documentación complementaria
 

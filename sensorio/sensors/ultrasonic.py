@@ -8,7 +8,7 @@ El HC-SR04 mide distancia por tiempo de vuelo del sonido:
 
 Uso típico:
 
-    from sensorlib import HCSR04
+    from sensorio import HCSR04
 
     with HCSR04(trig_pin=7, echo_pin=11) as sensor:
         distancia_cm = sensor.read()
@@ -21,10 +21,10 @@ import gpiod
 from gpiod.line import Direction, Value
 
 # Importamos la tabla de mapeo de pines físicos y la clase base.
-# Usamos imports absolutos (desde la raíz 'sensorlib.') para que el
+# Usamos imports absolutos (desde la raíz 'sensorio.') para que el
 # módulo funcione igual ejecutándose directamente o como paquete.
-from sensorlib.pinout import resolve_pin
-from sensorlib.sensors.base import Sensor
+from sensorio.pinout import resolve_pin
+from sensorio.sensors.base import Sensor
 
 
 class HCSR04(Sensor):

@@ -1,6 +1,6 @@
 """Punto de entrada de ejemplo: lectura continua del HC-SR04.
 
-Este archivo es un *ejemplo de uso* de la librería `sensorlib`. Toda la
+Este archivo es un *ejemplo de uso* de la librería `sensorio`. Toda la
 lógica real vive en el paquete; aquí solo cableamos un sensor y lo
 leemos en bucle para comprobar que todo funciona.
 
@@ -17,9 +17,9 @@ Ejecutar con permisos de root (necesario para acceder a /dev/gpiochip*):
 
 import time
 
-# Importamos la clase del sensor desde la librería. `sensorlib/__init__.py`
+# Importamos la clase del sensor desde la librería. `sensorio/__init__.py`
 # la reexporta para simplificar esta línea.
-from sensorlib import HCSR04
+from sensorio import HCSR04
 
 
 def main() -> None:

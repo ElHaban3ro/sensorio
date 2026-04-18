@@ -1,12 +1,12 @@
 """Pequeño módulo auxiliar: añade la raíz del proyecto a sys.path.
 
 Los scripts de esta carpeta (`scripts/`) necesitan importar desde el
-paquete `sensorlib/` que vive en la raíz del proyecto. Como Python no
+paquete `sensorio/` que vive en la raíz del proyecto. Como Python no
 busca automáticamente en el directorio padre, añadimos esa ruta a
 `sys.path` antes de que se hagan los imports.
 
 Importa este módulo al inicio del script (`import _bootstrap`) y
-después haz tus imports normales de `sensorlib.*`.
+después haz tus imports normales de `sensorio.*`.
 """
 
 import sys

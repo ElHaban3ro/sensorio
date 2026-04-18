@@ -4,7 +4,7 @@ Configura dos pines como ENTRADAS y muestra su estado 5 veces por
 segundo. Tú, con un cable jumper, conectas cada pin al pin 1 (3.3V) o
 al pin 6 (GND) y observas si las lecturas cambian.
 
-Útil para verificar que una entrada en `sensorlib/pinout.py` es
+Útil para verificar que una entrada en `sensorio/pinout.py` es
 correcta antes de confiar en ella.
 
 IMPORTANTE: desconecta todo sensor o periférico del header antes de
@@ -16,7 +16,7 @@ Ejecutar desde la raíz del proyecto con:
     sudo .venv/bin/python3 scripts/test_mapping.py
 """
 
-# Bootstrap: hace que 'sensorlib' sea importable desde aquí.
+# Bootstrap: hace que 'sensorio' sea importable desde aquí.
 import _bootstrap  # noqa: F401
 
 import time
@@ -24,7 +24,7 @@ import time
 import gpiod
 from gpiod.line import Direction
 
-from sensorlib.pinout import resolve_pin
+from sensorio.pinout import resolve_pin
 
 
 # Pines físicos que queremos observar. Cámbialos libremente.
