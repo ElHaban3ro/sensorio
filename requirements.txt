@@ -1,1 +1,5 @@
 gpiod>=2.1
+# spidev ya no es necesario: el Ra-02 se controla por SPI bit-bang via gpiod.
+# Se deja comentado por si en el futuro se vuelve al SPI hardware
+# (cuando el overlay SPI0 de Orange Pi aplique correctamente el pinmux).
+# spidev>=3.6
