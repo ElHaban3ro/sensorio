@@ -47,7 +47,8 @@ sensortest/
 │   ├── lora_tx.py             Demo del Ra-02: transmite paquetes en bucle.
 │   ├── lora_rx.py             Demo del Ra-02: escucha paquetes con RSSI/SNR.
 │   ├── lora_scan.py           Demo del Ra-02: escáner de RSSI en cascada.
-│   └── lora_sniff.py          Demo del Ra-02: sniffer de paquetes por presets.
+│   ├── lora_sniff.py          Demo del Ra-02: sniffer de paquetes por presets.
+│   └── ook_pulse.py           Demo del Ra-02: detector de ráfagas RF por RSSI.
 ├── scripts/                   Herramientas de diagnóstico y test.
 │   ├── _bootstrap.py          Hace importable 'sensorio' desde aquí.
 │   ├── diagnose.py            Diagnóstico detallado del HC-SR04.
@@ -114,6 +115,13 @@ sudo .venv/bin/python3 main.py lora_sniff
 
 # El sniffer acepta flags: rango, paso, umbral RSSI, timeout por preset.
 sudo .venv/bin/python3 main.py lora_sniff --start-mhz 432 --end-mhz 435 --rssi-threshold -90
+
+# Detector de ráfagas RF en una frecuencia (ver timbres, mandos,
+# estaciones meteorológicas transmitir en tiempo real).
+sudo .venv/bin/python3 main.py ook_pulse
+
+# Ajusta frecuencia concreta y umbral:
+sudo .venv/bin/python3 main.py ook_pulse --mhz 433.92 --threshold-dbm -90
 
 # Alternativa: ejecutar la demo directamente.
 sudo .venv/bin/python3 demos/ultrasonic.py
