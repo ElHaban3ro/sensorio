@@ -5,6 +5,7 @@ conectados al header de 40 pines de la **Orange Pi 5 Plus** (y adaptable
 a otras SBC con GPIO vía libgpiod). De momento incluye:
 
 - Sensor ultrasónico **HC-SR04** (en `sensorio.sensors`).
+- Módulo GPS **GY-GPSV3-NEO / u-blox NEO-M8N** (en `sensorio.sensors`).
 - Transceptor LoRa **Ra-02 / SX1278** (en `sensorio.radios`).
 
 La arquitectura está pensada para añadir más sensores y radios sin
@@ -31,10 +32,11 @@ sensortest/
 ├── sensorio/                  La librería propiamente dicha.
 │   ├── __init__.py            API pública (HCSR04, LoRaSX127x, ...).
 │   ├── pinout.py              Mapeo pin físico -> (chip, línea).
-│   ├── sensors/               Dispositivos que MIDEN (ultrasonido, temp, ...).
+│   ├── sensors/               Dispositivos que MIDEN (ultrasonido, GPS, ...).
 │   │   ├── __init__.py        Reexporta los sensores disponibles.
 │   │   ├── base.py            Clase abstracta `Sensor`.
-│   │   └── ultrasonic.py      Implementación del HC-SR04.
+│   │   ├── ultrasonic.py      Implementación del HC-SR04.
+│   │   └── gps_neo.py         Driver del GY-GPSV3-NEO (u-blox NEO-M8N).
 │   └── radios/                Dispositivos que TRANSMITEN/RECIBEN datos.
 │       ├── __init__.py        Reexporta las radios disponibles.
 │       ├── base.py            Clase abstracta `Radio`.
@@ -43,6 +45,7 @@ sensortest/
 │   ├── __init__.py            Marca la carpeta como paquete.
 │   ├── _bootstrap.py          Hace importable 'sensorio' desde aquí.
 │   ├── ultrasonic.py          Demo del HC-SR04 (lectura en bucle).
+│   ├── gps.py                 Demo del GY-GPSV3-NEO (posición en vivo).
 │   ├── lora.py                Demo del Ra-02 (prueba de vida SPI).
 │   ├── lora_tx.py             Demo del Ra-02: transmite paquetes en bucle.
 │   ├── lora_rx.py             Demo del Ra-02: escucha paquetes con RSSI/SNR.
@@ -76,12 +79,18 @@ pip install -r requirements.txt
 ## Uso básico
 
 ```python
-from sensorio import HCSR04
+from sensorio import HCSR04, GPSNeoM8N
 
-# Pines físicos del header de 40 pines
+# Sensor ultrasónico por pines físicos del header de 40 pines.
 with HCSR04(trig_pin=7, echo_pin=11) as sensor:
     distancia_cm = sensor.read()
     print(f"Distancia: {distancia_cm:.1f} cm")
+
+# GPS por UART1 (requiere overlay `rk3588-uart1-m1` habilitado).
+with GPSNeoM8N(port="/dev/ttyS1") as gps:
+    fix = gps.read_until_fix(timeout_s=60.0)
+    if fix.has_fix:
+        print(f"{fix.latitude_deg:.6f}, {fix.longitude_deg:.6f}  alt={fix.altitude_m} m")
 ```
 
 Lanza una demo concreta desde la raíz del proyecto:
@@ -92,6 +101,12 @@ sudo .venv/bin/python3 main.py
 
 # Ejecuta la demo del sensor ultrasónico HC-SR04.
 sudo .venv/bin/python3 main.py ultrasonic
+
+# Demo del GPS GY-GPSV3-NEO: espera primer fix y muestra posición en vivo.
+sudo .venv/bin/python3 main.py gps
+
+# El demo del GPS acepta flags para cambiar puerto/baudrate y no esperar fix.
+sudo .venv/bin/python3 main.py gps --port /dev/ttyS1 --baudrate 9600 --no-wait
 
 # Prueba de vida del Ra-02 (lee el registro de versión).
 sudo .venv/bin/python3 main.py lora
@@ -144,6 +159,84 @@ Usando los pines por defecto del ejemplo:
 > a 5V). En ese caso necesitas un divisor de tensión (2 resistencias)
 > entre ECHO y el GPIO. Consulta [PINOUT.md](PINOUT.md) para más
 > detalles de seguridad eléctrica.
+
+## Cableado del GY-GPSV3-NEO (GPS u-blox NEO-M8N)
+
+El módulo se comunica por **UART** (no GPIO), así que el driver solo
+necesita la ruta del puerto serie. En la Orange Pi 5 Plus usamos
+**UART1 en modo M1**, que mapea a los pines físicos 27 (RX) y 28 (TX)
+del header y aparece como `/dev/ttyS1` una vez habilitado el overlay.
+
+### Soldadura
+
+El módulo trae una tira de 5 pines macho sueltos. **Suelda los 5** a
+la placa aunque solo uses 4: separar la tira es engorroso y PPS puede
+venir bien en el futuro. La pila de respaldo CR1220 (si la incluye)
+viene ya colocada. La antena activa se clipa en el conector IPEX/U.FL
+que ya está soldado de fábrica.
+
+### Cableado
+
+Con la OPi 5 Plus **apagada y desenchufada**, conecta 4 cables dupont
+hembra-hembra (módulo → OPi). Empieza por GND.
+
+| Pin del módulo | Pin OPi 5 Plus       | Color     | Notas                                     |
+|----------------|---------------------:|-----------|-------------------------------------------|
+| VCC            | **2** (5V)           | Rojo      | LDO del módulo baja a 3.3 V internamente  |
+| GND            | **6**                | Negro     | Tierra común — conectar primero           |
+| TX (del módulo)| **27** (UART1_RX_M1) | Verde     | Cruzado: TX del módulo → RX de la OPi     |
+| RX (al módulo) | **28** (UART1_TX_M1) | Amarillo  | Cruzado: RX del módulo → TX de la OPi     |
+| PPS            | *sin conectar*       | —         | Soldado pero al aire                      |
+
+Convención de colores del proyecto: **rojo = VCC**, **negro = GND**,
+**verde = datos saliendo del periférico** (TX del módulo), **amarillo =
+datos entrando al periférico** (RX del módulo).
+
+> ℹ️ El módulo tolera tanto 3.3 V como 5 V en VCC gracias a su LDO
+> interno. Recomendamos **5 V (pin 2)** para dar más margen a la antena
+> activa. Las señales TX/RX salen a 3.3 V en ambos casos, compatibles
+> directas con el GPIO de la OPi (**no hace falta divisor de tensión**).
+
+### Habilitar UART1 (overlay)
+
+UART1 está **deshabilitada por defecto** en la Orange Pi 5 Plus
+(`status = "disabled"` en el DTB base). Para activarla, edita
+`/boot/armbianEnv.txt` y añade `rk3588-uart1-m1` a la línea `overlays=`:
+
+```
+overlays=panthor-gpu rk3588-uart1-m1
+```
+
+Reinicia. Tras el reinicio, `/dev/ttyS1` existe y la demo del GPS
+puede abrirlo:
+
+```bash
+ls -l /dev/ttyS1          # Debe existir tras reiniciar.
+sudo .venv/bin/python3 main.py gps
+```
+
+> ⚠️ **Coloca la antena con vista al cielo** antes de arrancar la
+> demo. En interior cerrado el módulo puede no conseguir fix nunca,
+> o tardar varios minutos. Cerca de una ventana suele bastar; exterior
+> es lo ideal.
+
+### Qué datos obtienes
+
+El driver parsea todas las sentencias NMEA 0183 que emite el módulo
+por defecto (`GGA`, `RMC`, `GSA`, `GSV`, `VTG`, `GLL`) y expone un
+snapshot unificado `GPSFix` con:
+
+- **Posición**: `latitude_deg`, `longitude_deg`, `altitude_m`,
+  `geoid_separation_m`.
+- **Tiempo**: `timestamp_utc` (datetime completo, zona UTC).
+- **Movimiento**: `speed_knots`, `speed_kmh`, `course_deg`.
+- **Calidad**: `fix_quality` (0..8), `fix_quality_label`, `fix_type`
+  ("no_fix"/"2D"/"3D"), `satellites_used`, `hdop`, `vdop`, `pdop`.
+- **Satélites en vista**: lista de `SatelliteInView` con `prn`,
+  `elevation_deg`, `azimuth_deg`, `snr_db` y `system` ("GPS",
+  "GLONASS", "Galileo", "BeiDou").
+- **Propiedades derivadas**: `has_fix`, `has_3d_fix`,
+  `satellites_in_view_count`.
 
 ## Cableado del Ra-02 (LoRa SX1278)
 
@@ -238,6 +331,84 @@ Hace `n` mediciones y devuelve la media. Útil para suavizar ruido.
 #### `.close()`
 
 Libera los pines GPIO. Se llama automáticamente al salir de un `with`.
+
+### `GPSNeoM8N(port="/dev/ttyS1", baudrate=9600, read_timeout_s=0.5)`
+
+Abre el puerto UART del módulo GPS GY-GPSV3-NEO (chip u-blox NEO-M8N)
+y mantiene un snapshot actualizado del receptor con cada sentencia
+NMEA entrante.
+
+- `port` (str): ruta del dispositivo serie. En la OPi 5 Plus con el
+  overlay `rk3588-uart1-m1` habilitado, `/dev/ttyS1`.
+- `baudrate` (int): velocidad en bps. El NEO-M8N sale de fábrica a
+  9600 bps; no lo cambies salvo que hayas reconfigurado el módulo con
+  u-center y persistido el cambio.
+- `read_timeout_s` (float): timeout interno de `readline()` sobre el
+  puerto serie. Solo afecta granularidad, no tiempo total.
+
+Lanza `serial.SerialException` si el puerto no existe, no hay permisos
+o ya lo usa otro proceso.
+
+#### `.read(timeout_s=1.5) -> GPSFix`
+
+Lee sentencias durante como mucho `timeout_s` segundos y devuelve el
+snapshot actualizado. Devuelve **siempre** un `GPSFix` aunque todavía
+no haya fix (en ese caso `has_fix` será False y la mayoría de campos
+serán None).
+
+#### `.read_until_fix(timeout_s=60.0) -> GPSFix`
+
+Bloquea hasta obtener un fix válido o expirar el timeout. Útil al
+arrancar el módulo (cold start puede tardar ~26 s). Comprueba
+`.has_fix` en el resultado para distinguir "conseguí fix" de "timeout
+con snapshot parcial".
+
+#### `.stream() -> Iterator[GPSFix]`
+
+Generador infinito: rinde un `GPSFix` tras cada sentencia NMEA válida.
+El consumidor decide cuándo parar (`break`). Útil para dashboards en
+tiempo real.
+
+#### `.read_raw_sentence() -> str | None`
+
+Devuelve la siguiente línea NMEA cruda (p. ej. `$GPGGA,123519,...*47`)
+o None si vence el timeout sin recibir nada. No actualiza el estado
+interno — útil para depuración o logging.
+
+#### `.close()`
+
+Cierra el puerto serie. Se llama automáticamente al salir de un `with`.
+
+#### Dataclass `GPSFix`
+
+Snapshot del receptor. Campos principales:
+
+| Campo                    | Tipo                        | Descripción |
+|--------------------------|-----------------------------|-------------|
+| `timestamp_utc`          | `datetime \| None`          | Fecha + hora UTC del último fix (necesita RMC). |
+| `latitude_deg`           | `float \| None`             | Latitud en grados decimales, +N / −S. |
+| `longitude_deg`          | `float \| None`             | Longitud en grados decimales, +E / −W. |
+| `altitude_m`             | `float \| None`             | Altitud sobre el nivel medio del mar (m). |
+| `geoid_separation_m`     | `float \| None`             | Separación geoide-elipsoide WGS84 (m). |
+| `fix_quality`            | `int`                       | 0..8 (0 = sin fix, 1 = GPS, 2 = DGPS, 4 = RTK fijo…). |
+| `fix_quality_label`      | `str`                       | Etiqueta humana: `"sin_fix"`, `"gps"`, `"dgps"`, … |
+| `fix_type`               | `str`                       | `"no_fix"` / `"2D"` / `"3D"`. |
+| `satellites_used`        | `int \| None`               | Satélites usados en la solución actual. |
+| `satellites_in_view`     | `list[SatelliteInView]`     | Lista de satélites visibles. |
+| `hdop`, `vdop`, `pdop`   | `float \| None`             | Diluciones de precisión (más bajo = mejor). |
+| `speed_knots`            | `float \| None`             | Velocidad sobre tierra en nudos. |
+| `speed_kmh`              | `float \| None`             | Velocidad sobre tierra en km/h. |
+| `course_deg`             | `float \| None`             | Rumbo verdadero (grados). |
+
+Propiedades derivadas: `has_fix` (bool, `fix_quality > 0`), `has_3d_fix`
+(bool, `fix_type == "3D"`), `satellites_in_view_count` (int).
+
+#### Dataclass `SatelliteInView`
+
+- `prn` (int): identificador del satélite.
+- `elevation_deg`, `azimuth_deg`, `snr_db` (float | None).
+- `system` (str): `"GPS"`, `"GLONASS"`, `"Galileo"`, `"BeiDou"` o
+  `"Multi-GNSS"`.
 
 ### `LoRaSX127x(mosi_pin, miso_pin, sck_pin, cs_pin, reset_pin, dio0_pin)`
 

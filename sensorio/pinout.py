@@ -40,8 +40,8 @@ OPI5_PLUS: dict[int, tuple[str, int]] = {
     23: ("/dev/gpiochip1", 11),  # GPIO1_B3 (a veces SPI0_CLK)
     24: ("/dev/gpiochip1", 12),  # GPIO1_B4 (a veces SPI0_CS0)
     26: ("/dev/gpiochip1", 13),  # GPIO1_B5
-    27: ("/dev/gpiochip1", 15),  # GPIO1_B7 (a veces I2C4_SDA)
-    28: ("/dev/gpiochip1", 14),  # GPIO1_B6 (a veces I2C4_SCL)
+    27: ("/dev/gpiochip1", 15),  # GPIO1_B7 (UART1_RX_M1 con overlay rk3588-uart1-m1; o I2C4_SDA)
+    28: ("/dev/gpiochip1", 14),  # GPIO1_B6 (UART1_TX_M1 con overlay rk3588-uart1-m1; o I2C4_SCL)
     29: ("/dev/gpiochip1", 31),  # GPIO1_D7
     32: ("/dev/gpiochip1",  3),  # GPIO1_A3 (a veces PWM)
 

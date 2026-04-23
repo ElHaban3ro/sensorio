@@ -1,4 +1,11 @@
 gpiod>=2.1
+
+# --- GPS GY-GPSV3-NEO (u-blox NEO-M8N) ---
+# pyserial: comunicación con el puerto UART al que va conectado el módulo.
+# pynmea2:  parser de sentencias NMEA 0183 (GGA, RMC, GSA, GSV, VTG, GLL).
+pyserial>=3.5
+pynmea2>=1.19
+
 # spidev ya no es necesario: el Ra-02 se controla por SPI bit-bang via gpiod.
 # Se deja comentado por si en el futuro se vuelve al SPI hardware
 # (cuando el overlay SPI0 de Orange Pi aplique correctamente el pinmux).

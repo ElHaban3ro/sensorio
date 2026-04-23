@@ -85,8 +85,8 @@ Pin 39 — GND          │  ·  ·  │  GPIO          — Pin 40
 | 24         | GPIO          | 44         | /dev/gpiochip1   | 12    | GPIO1_B4    |
 | 25         | **GND**       | —          | —                | —     | —           |
 | 26         | GPIO          | 45         | /dev/gpiochip1   | 13    | GPIO1_B5    |
-| 27         | GPIO          | 47         | /dev/gpiochip1   | 15    | GPIO1_B7    |
-| 28         | GPIO          | 46         | /dev/gpiochip1   | 14    | GPIO1_B6    |
+| 27         | GPIO / UART1_RX_M1 | 47    | /dev/gpiochip1   | 15    | GPIO1_B7    |
+| 28         | GPIO / UART1_TX_M1 | 46    | /dev/gpiochip1   | 14    | GPIO1_B6    |
 | 29         | GPIO          | 63         | /dev/gpiochip1   | 31    | GPIO1_D7    |
 | 30         | **GND**       | —          | —                | —     | —           |
 | 31         | GPIO          | 96         | /dev/gpiochip3   | 0     | GPIO3_A0    |
@@ -99,6 +99,28 @@ Pin 39 — GND          │  ·  ·  │  GPIO          — Pin 40
 | 38         | GPIO          | 100        | /dev/gpiochip3   | 4     | GPIO3_A4    |
 | 39         | **GND**       | —          | —                | —     | —           |
 | 40         | GPIO          | 99         | /dev/gpiochip3   | 3     | GPIO3_A3    |
+
+---
+
+## Funciones alternativas (overlays)
+
+Algunos pines se pueden reconfigurar como buses de hardware cargando
+un overlay en `/boot/armbianEnv.txt`. Mientras el overlay esté
+activo, esos pines **dejan de funcionar como GPIO libre** y quedan
+conectados al controlador de bus correspondiente del SoC.
+
+| Pines físicos | Overlay                 | Función alternativa         | Dispositivo que aparece |
+|---------------|-------------------------|-----------------------------|-------------------------|
+| 27 + 28       | `rk3588-uart1-m1`       | UART1_RX_M1 (27) / TX (28)  | `/dev/ttyS1`            |
+
+Ejemplo — línea `overlays=` tras habilitar UART1:
+
+```
+overlays=panthor-gpu rk3588-uart1-m1
+```
+
+Para revertir, basta con quitar el overlay de la línea y reiniciar.
+Los pines vuelven a ser GPIO normal.
 
 ---
 

@@ -11,7 +11,8 @@ estructura interna.
 # y los sensores ya implementados.
 from sensorio.sensors.base import Sensor
 from sensorio.sensors.ultrasonic import HCSR04
+from sensorio.sensors.gps_neo import GPSFix, GPSNeoM8N, SatelliteInView
 
 # __all__ indica qué se exporta con 'from sensorio.sensors import *'.
 # También sirve de documentación: lo "público" del paquete.
-__all__ = ["Sensor", "HCSR04"]
+__all__ = ["Sensor", "HCSR04", "GPSNeoM8N", "GPSFix", "SatelliteInView"]
