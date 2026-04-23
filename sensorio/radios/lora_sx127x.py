@@ -5,6 +5,20 @@ Compatible con los módulos más comunes:
   - Ai-Thinker Ra-01 (chip SX1278, banda 433 MHz).
   - Módulos con SX1276 (banda 868/915 MHz) que tengan pinout equivalente.
 
+⚠️ SEGURIDAD — TRANSMISIÓN EN CLARO ⚠️
+    Este driver NO cifra ni autentica los payloads. Los bytes que pasas
+    a `send()` viajan por el aire TAL CUAL, y cualquiera con un SX127x
+    (o un RTL-SDR) configurado con los mismos parámetros (frecuencia, SF,
+    BW, sync word) puede leerlos. Los defaults que aplica `begin()` son
+    públicos (sync 0x12, SF7/BW125 — los de Arduino), así que el sniffeo
+    es trivial — de hecho, `demos/lora_sniff.py` en este mismo proyecto
+    los captura en segundos. Si el payload contiene información sensible
+    (mensajes personales, comandos de control, identificadores, claves),
+    es TU responsabilidad cifrarlo y autenticarlo antes de `send()` y
+    verificarlo después de `receive()`. Opciones razonables: AES-GCM o
+    ChaCha20-Poly1305 con contador de mensajes para evitar repetición.
+    Este driver no hace nada de esto por ti.
+
 El chip se controla por SPI. Esta implementación usa **SPI por software
 (bit-banging) vía gpiod** en lugar del bus SPI hardware (`/dev/spidev*`).
 
@@ -607,8 +621,14 @@ class LoRaSX127x(Radio):
     def send(self, data: bytes, timeout_s: float = 5.0) -> None:
         """Transmite un paquete LoRa y bloquea hasta que termine.
 
+        ⚠️ SEGURIDAD: los bytes se transmiten EN CLARO. Cualquier receptor
+        con los mismos parámetros de modulación puede leerlos. Si el
+        payload contiene información sensible, cifralo y autentícalo TÚ
+        antes de llamar a `send()` (p. ej. AES-GCM o ChaCha20-Poly1305
+        con contador anti-replay). Este método no lo hace por ti.
+
         Argumentos:
-            data: bytes a enviar (1..255 bytes).
+            data: bytes a enviar (1..255 bytes). Idealmente ya cifrados.
             timeout_s: tiempo máximo de espera por la señal TxDone antes
                 de considerar que algo fue mal. 5 s sobran para SF7..SF10;
                 con SF11/12 y payloads largos puede hacer falta más.
@@ -666,6 +686,12 @@ class LoRaSX127x(Radio):
 
     def receive(self, timeout_s: float = 10.0) -> bytes | None:
         """Escucha durante `timeout_s` segundos y devuelve el primer paquete.
+
+        ⚠️ SEGURIDAD: los bytes devueltos vienen EN CLARO desde el aire.
+        El CRC garantiza integridad contra corrupción, NO contra
+        manipulación — un atacante puede fabricar paquetes con CRC
+        correcto. Si esperas tráfico cifrado, descifra y verifica la
+        autenticidad TÚ después de recibir. Este método no lo hace.
 
         Devuelve los bytes recibidos, o `None` si el timeout expira sin
         llegar nada o el paquete llegó corrupto (CRC mal).

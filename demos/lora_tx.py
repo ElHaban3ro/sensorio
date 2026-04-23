@@ -1,5 +1,16 @@
 """Demo de transmisión LoRa: envía un paquete cada 5 segundos.
 
+⚠️ SEGURIDAD — TRANSMISIÓN EN CLARO ⚠️
+    Este demo envía los mensajes SIN cifrar. Cualquiera con un SX127x
+    configurado en 433 MHz + SF7 + BW125 + sync 0x12 (los defaults de
+    Arduino — el primer intento de cualquier atacante) puede leer los
+    bytes transmitidos. No uses este demo tal cual para enviar nada
+    sensible: los mensajes "Hola LoRa #N" son inofensivos, pero si lo
+    adaptas para enviar comandos, identificadores o datos personales,
+    **es TU responsabilidad cifrar el payload antes de `radio.send()`**
+    (p. ej. con AES-GCM o ChaCha20-Poly1305 + contador anti-replay).
+    Ver README sección "Seguridad" y docstring de LoRaSX127x.
+
 Abre el Ra-02 en modo LoRa a 433 MHz con la configuración por defecto
 (SF7, BW 125 kHz, CR 4/5, sync 0x12, potencia +17 dBm) y envía mensajes
 del tipo 'Hola LoRa #N' hasta que pulses Ctrl+C.

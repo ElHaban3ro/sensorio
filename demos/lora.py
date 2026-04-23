@@ -5,6 +5,14 @@ funciona. No envía ni recibe paquetes todavía — el objetivo es confirmar
 cableado, alimentación y protocolo básico antes de construir funcionalidad
 encima.
 
+Nota de seguridad (aplicable a TODA la familia de demos LoRa de este
+proyecto): cuando pases a `lora_tx` / `lora_rx`, ten en cuenta que el
+driver **NO cifra ni autentica** los payloads. Los bytes viajan por el
+aire en claro y cualquiera con los mismos parámetros los lee. Si
+construyes algo encima que envíe información sensible, el cifrado es
+TU responsabilidad. Ver README sección "Seguridad" y docstring de
+`LoRaSX127x` para detalles.
+
 Qué hace exactamente:
   1. Reserva los 6 pines GPIO (MOSI, MISO, SCK, CS, RESET, DIO0).
   2. Aplica un pulso de reset hardware al chip.

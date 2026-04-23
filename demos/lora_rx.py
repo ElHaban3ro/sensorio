@@ -1,5 +1,16 @@
 """Demo de recepción LoRa: escucha paquetes y los imprime con RSSI/SNR.
 
+⚠️ SEGURIDAD — RECEPCIÓN EN CLARO ⚠️
+    Este demo imprime en pantalla lo que reciba, TAL CUAL llegó del aire.
+    Si el emisor no cifró el payload (como es el caso de `lora_tx.py`),
+    los bytes se muestran en claro. Además, el CRC que valida `receive()`
+    protege contra corrupción accidental, **no contra manipulación**: un
+    atacante puede fabricar paquetes con CRC válido y hacer que este
+    demo los acepte como legítimos. Si vas a construir algo sobre este
+    demo (p. ej. que un mensaje recibido dispare una acción real), es
+    TU responsabilidad descifrar y **verificar la autenticidad** del
+    payload antes de actuar sobre él. Ver README sección "Seguridad".
+
 Abre el Ra-02 en modo LoRa a 433 MHz con la configuración por defecto
 (SF7, BW 125 kHz, CR 4/5, sync 0x12) y se queda escuchando hasta que
 llegue un paquete, un timeout, o pulses Ctrl+C.

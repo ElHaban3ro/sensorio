@@ -167,6 +167,41 @@ los pines por defecto del demo `demos/lora.py`:
 > ⚠️ **Conecta la antena al conector IPEX antes de encender.** Transmitir
 > sin antena puede dañar el amplificador de potencia (PA) interno.
 
+### ⚠️ Seguridad: las transmisiones van EN CLARO
+
+Este driver **no cifra ni autentica** los bytes que transmite ni los que
+recibe. Cualquier receptor con un SX127x (o un RTL-SDR) configurado con
+los mismos parámetros de modulación puede leer TODO lo que envíes. Los
+defaults que aplica `begin()` (`sync 0x12`, SF7/BW125) son los de la
+librería LoRa de Arduino — es decir, literalmente el primer intento de
+cualquier atacante. De hecho, `demos/lora_sniff.py` en este mismo
+proyecto los capturaría sin configuración extra.
+
+**Consecuencias prácticas**:
+
+| Uso                                           | Riesgo en claro                           |
+|-----------------------------------------------|-------------------------------------------|
+| Telemetría pública (temperatura exterior...)  | Bajo                                      |
+| Estados de sensores ("puerta abierta")        | Alto — vector de vigilancia física        |
+| Comandos de control (abrir cerradura, riego)  | **Crítico** — un atacante puede ejecutarlos |
+| Mensajes personales o identificadores         | **Crítico** — privacidad                  |
+
+**Si transmites cualquier cosa sensible, el cifrado y la autenticación
+son TU responsabilidad**, no de este driver. Opciones razonables:
+
+- **AES-GCM** o **ChaCha20-Poly1305** (AEAD: confidencialidad + integridad
+  en una operación). Disponibles en la librería `cryptography` de Python.
+- **Contador de mensajes o nonce aleatorio** en cada paquete para evitar
+  ataques de repetición (atacante graba tu `"abrir puerta"` y lo reemite).
+- **Clave compartida** intercambiada fuera de banda — nunca por LoRa en claro.
+
+El CRC que activa `begin()` protege contra **corrupción accidental**, no
+contra manipulación: un atacante puede fabricar paquetes con CRC válido.
+
+Un futuro `SecureRadio` que envuelva el driver y haga todo esto
+transparentemente está previsto; mientras tanto, cifra tú el payload
+antes de `radio.send(...)` y descífralo tras `radio.receive()`.
+
 ### SPI por software (bit-banging)
 
 El driver del Ra-02 usa **SPI bit-banged vía `gpiod`** en lugar del bus
@@ -251,11 +286,19 @@ por DIO0. `data` debe tener entre 1 y 255 bytes. Lanza `TimeoutError`
 si no llega la confirmación dentro de `timeout_s` (5 s sobran con SF7;
 con SF11/12 y payloads largos puede hacer falta más).
 
+> ⚠️ **Los bytes se transmiten en claro**. Si el payload es sensible,
+> cifralo y autentícalo tú antes de llamar a `send()` (ver sección
+> [Seguridad](#-seguridad-las-transmisiones-van-en-claro) más arriba).
+
 #### `.receive(timeout_s=10.0) -> bytes | None`
 
 Escucha durante `timeout_s` segundos y devuelve el primer paquete
 recibido, o `None` si el timeout expira sin recepción válida (también
 devuelve `None` si llegó paquete pero con CRC incorrecto).
+
+> ⚠️ **Los bytes vienen en claro** desde el aire. El CRC protege contra
+> corrupción, no contra manipulación: descifra y verifica autenticidad
+> tú después de recibir.
 
 #### `.last_rssi_dbm() -> int` / `.last_snr_db() -> float`
 
